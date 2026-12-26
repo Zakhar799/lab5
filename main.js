@@ -114,6 +114,23 @@ async function main() {
       return;
     }
 
+    if (req.method === 'DELETE') {
+      try {
+        await fs.unlink(filePath);
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Видалено з кешу');
+      } catch (err) {
+        if (err.code === 'ENOENT') {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Файл у кеші не знайдено');
+          return;
+        }
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Помилка видалення з кешу');
+      }
+      return;
+    }
+
     res.writeHead(405, {
       'Allow': 'GET, PUT, DELETE',
       'Content-Type': 'text/plain; charset=utf-8',
