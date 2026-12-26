@@ -32,6 +32,14 @@ function getCacheFilePath(urlPath) {
   return path.join(cacheDir, `${code}.jpg`);
 }
 
+async function readRequestBody(req) {
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
 async function main() {
   await fs.mkdir(cacheDir, { recursive: true });
 
@@ -84,6 +92,24 @@ async function main() {
         }
         res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Помилка запиту до http.cat');
+      }
+      return;
+    }
+
+    if (req.method === 'PUT') {
+      try {
+        const body = await readRequestBody(req);
+        if (body.length === 0) {
+          res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Порожнє тіло запиту');
+          return;
+        }
+        await fs.writeFile(filePath, body);
+        res.writeHead(201, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Збережено в кеш');
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Помилка запису в кеш');
       }
       return;
     }
